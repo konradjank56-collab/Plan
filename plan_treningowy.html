@@ -1,0 +1,723 @@
+<!DOCTYPE html>
+<html lang="pl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Plan treningowy — Kosz / Masa / Redukcja</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Anton&family=JetBrains+Mono:wght@400;600;700&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+  :root{
+    --bg: #ffffff;
+    --court: #c05fd6;
+    --court-dark: #8a3aa8;
+    --card: #f9f2fb;
+    --card-hi: #f0e0f5;
+    --line: #e6d9ee;
+    --orange: #ff2f92;
+    --orange-dim: #ff2f9214;
+    --court-dim: #c05fd614;
+    --white-accent: #1b1420;
+    --white-accent-dim: #1b142014;
+    --green: #1b1420;
+    --text: #241a2e;
+    --muted: #8a7a99;
+  }
+  *{box-sizing:border-box;}
+  html,body{margin:0;padding:0;}
+  body{
+    background:var(--bg);
+    color:var(--text);
+    font-family:'Inter',sans-serif;
+    min-height:100vh;
+    padding-bottom:60px;
+  }
+
+  /* ---- Scoreboard header ---- */
+  .scoreboard{
+    background:linear-gradient(180deg,#fff5fb,#ffffff 90%);
+    border-bottom:3px solid var(--court);
+    padding:22px 16px 16px;
+  }
+  .scoreboard-inner{
+    max-width:900px;
+    margin:0 auto;
+  }
+  .title-row{
+    display:flex;
+    align-items:baseline;
+    justify-content:space-between;
+    flex-wrap:wrap;
+    gap:8px;
+    margin-bottom:14px;
+  }
+  h1{
+    font-family:'Anton',sans-serif;
+    font-weight:400;
+    font-size:clamp(24px,5vw,36px);
+    letter-spacing:0.5px;
+    margin:0;
+    text-transform:uppercase;
+    color:var(--text);
+  }
+  h1 span{color:var(--orange);}
+  .subtitle{
+    font-family:'JetBrains Mono',monospace;
+    font-size:12px;
+    color:var(--muted);
+    letter-spacing:0.5px;
+  }
+  .score-tally{
+    font-family:'JetBrains Mono',monospace;
+    font-size:13px;
+    color:var(--muted);
+    display:flex;
+    align-items:center;
+    gap:10px;
+  }
+  .score-tally b{
+    font-size:20px;
+    color:var(--green);
+  }
+  .progress-track{
+    height:6px;
+    background:var(--line);
+    border-radius:3px;
+    overflow:hidden;
+    margin-bottom:16px;
+  }
+  .evo-corner{
+    position:fixed;
+    width:72px;
+    height:72px;
+    border-radius:50%;
+    border:2px dashed var(--line);
+    background:#fff;
+    overflow:hidden;
+    z-index:-1;
+    pointer-events:none;
+  }
+  .evo-corner img{
+    width:100%;
+    height:100%;
+    object-fit:cover;
+    display:block;
+  }
+  .evo-fallback{
+    display:none;
+    width:100%;
+    height:100%;
+    align-items:center;
+    justify-content:center;
+    font-family:'Anton',sans-serif;
+    font-size:22px;
+    color:var(--line);
+  }
+  .evo-label{
+    position:absolute;
+    bottom:-16px;
+    left:0;
+    right:0;
+    text-align:center;
+    font-family:'JetBrains Mono',monospace;
+    font-size:8px;
+    text-transform:uppercase;
+    letter-spacing:0.5px;
+    color:var(--muted);
+  }
+  .evo-tl{ top:10px; left:10px; }
+  .evo-tr{ top:10px; right:10px; }
+  .evo-br{ bottom:10px; right:10px; }
+  @media (max-width:480px){
+    .evo-corner{ width:52px; height:52px; }
+  }
+  .progress-fill{
+    height:100%;
+    background:linear-gradient(90deg,var(--orange),var(--white-accent),var(--court));
+    width:0%;
+    transition:width .35s ease;
+  }
+  .beginner-tips{
+    background:var(--card);
+    border:1px solid var(--line);
+    border-left:3px solid var(--court);
+    padding:10px 14px;
+    border-radius:0 8px 8px 0;
+    font-size:12.5px;
+    color:var(--muted);
+    line-height:1.5;
+    margin-bottom:14px;
+  }
+  .beginner-tips summary{
+    color:var(--text);
+    font-weight:600;
+    cursor:pointer;
+    list-style:none;
+    display:flex;
+    align-items:center;
+    justify-content:space-between;
+  }
+  .beginner-tips summary::-webkit-details-marker{display:none;}
+  .beginner-tips summary::after{
+    content:'▾';
+    color:var(--court);
+    transition:transform .2s ease;
+    margin-left:10px;
+  }
+  .beginner-tips[open] summary::after{transform:rotate(180deg);}
+  .beginner-tips p{
+    margin:10px 0 2px;
+  }
+  .beginner-tips b{color:var(--text);}
+
+  /* ---- Day tabs (jersey numbers) ---- */
+  .tabs{
+    display:flex;
+    gap:8px;
+    overflow-x:auto;
+    padding-bottom:2px;
+    scrollbar-width:none;
+  }
+  .tabs::-webkit-scrollbar{display:none;}
+  .tab{
+    flex:0 0 auto;
+    background:var(--card);
+    border:1px solid var(--line);
+    border-radius:10px;
+    padding:6px 10px 8px;
+    cursor:grab;
+    display:flex;
+    flex-direction:column;
+    align-items:center;
+    min-width:64px;
+    transition:border-color .15s ease, background .15s ease;
+    touch-action:none;
+    user-select:none;
+    position:relative;
+  }
+  .tab .grip{
+    font-size:9px;
+    color:var(--white-accent-dim);
+    letter-spacing:1px;
+    line-height:1;
+    margin-bottom:2px;
+  }
+  .tab .num{
+    font-family:'Anton',sans-serif;
+    font-size:20px;
+    color:var(--muted);
+  }
+  .tab .lbl{
+    font-family:'JetBrains Mono',monospace;
+    font-size:9px;
+    text-transform:uppercase;
+    color:var(--muted);
+    letter-spacing:0.5px;
+  }
+  .tab.active{
+    background:var(--accent-dim);
+    border-color:var(--accent);
+    box-shadow:0 0 0 1px var(--white-accent-dim);
+  }
+  .tab.active .num, .tab.active .lbl{color:var(--accent);}
+  .tab.done .num{color:var(--green);}
+  .tab.done.active .num{color:var(--accent);}
+  .tab.dragging{
+    opacity:0.5;
+    border-style:dashed;
+  }
+  .tab.drag-over{
+    border-color:var(--white-accent);
+    transform:scale(1.04);
+  }
+
+  /* ---- Main content ---- */
+  main{
+    max-width:900px;
+    margin:0 auto;
+    padding:20px 16px;
+  }
+  .day-panel{display:none;}
+  .day-panel.active{display:block;animation:fadein .25s ease;}
+  @keyframes fadein{from{opacity:0;transform:translateY(6px);}to{opacity:1;transform:translateY(0);}}
+
+  .day-head{
+    display:flex;
+    align-items:center;
+    gap:12px;
+    margin-bottom:18px;
+  }
+  .day-head .big-num{
+    font-family:'Anton',sans-serif;
+    font-size:42px;
+    color:var(--accent, var(--court));
+    line-height:1;
+    text-shadow:0 0 18px var(--white-accent-dim);
+  }
+  .day-head h2{
+    font-family:'Anton',sans-serif;
+    font-weight:400;
+    text-transform:uppercase;
+    font-size:20px;
+    margin:0;
+    letter-spacing:0.3px;
+  }
+  .day-head .day-sub{
+    font-family:'JetBrains Mono',monospace;
+    font-size:11px;
+    color:var(--muted);
+    margin-top:2px;
+  }
+
+  .note-banner{
+    background:var(--accent-dim, var(--orange-dim));
+    border-left:3px solid var(--accent, var(--orange));
+    padding:10px 14px;
+    border-radius:0 8px 8px 0;
+    font-size:13px;
+    color:var(--text);
+    margin-bottom:20px;
+    line-height:1.5;
+  }
+  .note-banner b{color:var(--accent, var(--orange));}
+
+  .section{
+    margin-bottom:22px;
+  }
+  .section-title{
+    font-family:'JetBrains Mono',monospace;
+    font-size:11px;
+    text-transform:uppercase;
+    letter-spacing:1.2px;
+    color:var(--accent, var(--court));
+    border-bottom:1px solid var(--line);
+    padding-bottom:6px;
+    margin-bottom:10px;
+    display:flex;
+    align-items:center;
+    gap:8px;
+  }
+  .section-title::before{
+    content:'';
+    width:8px;height:8px;
+    background:var(--accent, var(--court));
+    display:inline-block;
+    transform:rotate(45deg);
+  }
+
+  .exercise{
+    display:flex;
+    align-items:flex-start;
+    gap:12px;
+    padding:10px 8px;
+    border-radius:8px;
+    transition:background .15s ease;
+  }
+  .exercise:hover{background:var(--card-hi);}
+  .exercise input[type=checkbox]{
+    appearance:none;
+    -webkit-appearance:none;
+    width:22px;height:22px;
+    min-width:22px;
+    border:2px solid var(--white-accent-dim);
+    border-radius:6px;
+    margin-top:2px;
+    cursor:pointer;
+    position:relative;
+    background:var(--card);
+  }
+  .exercise input[type=checkbox]:checked{
+    background:var(--green);
+    border-color:var(--green);
+  }
+  .exercise input[type=checkbox]:checked::after{
+    content:'✓';
+    position:absolute;
+    top:50%;left:50%;
+    transform:translate(-50%,-58%);
+    color:var(--bg);
+    font-size:14px;
+    font-weight:700;
+  }
+  .ex-body{flex:1;}
+  .ex-name{
+    font-size:14.5px;
+    font-weight:600;
+    margin-bottom:2px;
+  }
+  .ex-new{
+    display:inline-block;
+    font-family:'JetBrains Mono',monospace;
+    font-size:9px;
+    color:var(--bg);
+    background:var(--green);
+    padding:1px 6px;
+    border-radius:4px;
+    margin-left:6px;
+    vertical-align:middle;
+    letter-spacing:0.3px;
+  }
+  .ex-sets{
+    font-family:'JetBrains Mono',monospace;
+    font-size:12.5px;
+    color:var(--accent, var(--orange));
+  }
+  .exercise.checked .ex-name{
+    color:var(--muted);
+    text-decoration:line-through;
+    text-decoration-color:var(--line);
+  }
+  .exercise.checked .ex-sets{color:var(--muted);}
+
+  .reset-row{
+    text-align:center;
+    margin-top:26px;
+  }
+  .reset-btn{
+    background:none;
+    border:1px solid var(--line);
+    color:var(--muted);
+    font-family:'JetBrains Mono',monospace;
+    font-size:11px;
+    padding:8px 16px;
+    border-radius:20px;
+    cursor:pointer;
+    letter-spacing:0.5px;
+  }
+  .reset-btn:hover{border-color:var(--orange);color:var(--orange);}
+
+  footer{
+    text-align:center;
+    font-family:'JetBrains Mono',monospace;
+    font-size:10.5px;
+    color:var(--muted);
+    padding:20px 16px 0;
+  }
+</style>
+</head>
+<body>
+
+<div class="evo-corner evo-tl">
+  <img src="impidimp.png" alt="Impidimp" onerror="this.style.display='none'; this.nextElementSibling.style.display='flex';">
+  <div class="evo-fallback">+</div>
+  <div class="evo-label">Impidimp</div>
+</div>
+<div class="evo-corner evo-br">
+  <img src="grimmsnarl.png" alt="Grimmsnarl" onerror="this.style.display='none'; this.nextElementSibling.style.display='flex';">
+  <div class="evo-fallback">+</div>
+  <div class="evo-label">Grimmsnarl</div>
+</div>
+
+<div class="scoreboard">
+  <div class="scoreboard-inner">
+    <div class="title-row">
+      <div>
+        <h1>PLAN <span>KOSZ</span> · SIŁA · CUT</h1>
+        <div class="subtitle">wersja dla początkujących // 6 dni // technika przed ciężarem</div>
+      </div>
+      <div class="score-tally">DZIŚ <b id="today-count">0/0</b></div>
+    </div>
+    <div class="progress-track"><div class="progress-fill" id="progress-fill"></div></div>
+    <details class="beginner-tips">
+      <summary>Zasady na start</summary>
+      <p>Pierwsze 2 tygodnie — ciężar tak dobrany, żeby zostawało 2-3 powtórzenia w zapasie. Priorytet: technika, nie ciężar. Jeśli coś boli (nie "pali od wysiłku", tylko boli stawy) — przerywasz serię. Dodajesz ciężar dopiero gdy górna granica powtórzeń idzie z łatwością.</p>
+    </details>
+    <div class="tabs" id="tabs"></div>
+  </div>
+</div>
+
+<main id="main"></main>
+
+<div class="reset-row">
+  <button class="reset-btn" onclick="resetAll()">wyzeruj wszystkie zaznaczenia</button>
+</div>
+
+<footer>zaznaczenia trzymane tylko w tej karcie — odśwież stronę, żeby zacząć od nowa</footer>
+
+<script>
+const DAYS = [
+  {
+    label: "PON",
+    type: "gym",
+    title: "Nogi + Wyskok",
+    sub: "SIŁOWNIA — technika lądowania najpierw, wyskok potem",
+    note: "Bez Box Jump i Depth Jump na start — ryzyko kontuzji przy złej technice lądowania jest zbyt duże. Zamiast tego: step-up na niską skrzynię i skoki w miejscu z naciskiem na <b>ciche, miękkie lądowanie</b> (zginaj kolana i biodra). Wagi dobieraj tak, żeby ostatnie 2 powtórzenia w serii były trudne, ale technika nie siadała.",
+    sections: [
+      { name: "Rozgrzewka + skoczność (technika)", items: [
+        ["Skoki w miejscu — cichutkie lądowanie", "3×6"],
+        ["Skoki dosiężne (niska intensywność)", "3×6"],
+        ["Step-up na niską skrzynię/ławkę", "3×8 / nogę"],
+      ]},
+      { name: "Core", items: [
+        ["Plank", "3×20–30 s"],
+        ["Dead Bug", "3×10"],
+      ]},
+      { name: "Siłownia", items: [
+        ["Przysiad z hantlami (goblet squat)", "3×10–12"],
+        ["Rumuński martwy ciąg z hantlami", "3×10"],
+        ["Wykroki stacjonarne z hantlami", "3×8 / nogę"],
+        ["Hip thrust (masa ciała lub lekka sztanga)", "3×12"],
+        ["Wspięcia na palce", "3×15"],
+      ]},
+      { name: "Cardio", items: [
+        ["Marsz na bieżni (płasko lub lekkie nachylenie)", "15 min"],
+      ]},
+    ]
+  },
+  {
+    label: "WT",
+    type: "rest",
+    title: "Odpoczynek / Koszykówka",
+    sub: "Regeneracja aktywna + podstawy techniki",
+    note: "Na start lepiej luźna gra lub trening podstaw (kozłowanie, podania, rzuty z bliska) niż długi, intensywny mecz — organizm potrzebuje czasu na adaptację między dniami siłowni.",
+    sections: [
+      { name: "Gra / trening", items: [
+        ["Gra swobodna lub trening podstaw techniki", "30–45 min"],
+      ]},
+      { name: "Regeneracja", items: [
+        ["Rozciąganie", "10 min"],
+        ["Rolowanie mięśni", "do samopoczucia"],
+      ]},
+    ]
+  },
+  {
+    label: "ŚR",
+    type: "gym",
+    title: "Góra ciała",
+    sub: "SIŁOWNIA — hantle zamiast sztangi, łatwiej upilnować technikę",
+    note: "Hantle pozwalają swobodnie ustawić nadgarstki i barki, więc łatwiej o poprawną technikę niż przy sztywnej sztandze. Jeśli podciąganie jest za trudne — użyj maszyny asystującej lub wyciągu górnego.",
+    sections: [
+      { name: "Siłownia", items: [
+        ["Wyciskanie hantli leżąc", "3×10–12"],
+        ["Wyciąg górny (lub podciąganie z asystą)", "3×10"],
+        ["Wiosłowanie hantlem jednorącz", "3×10"],
+        ["Wyciskanie hantli nad głowę siedząc", "3×10"],
+        ["Face Pull", "3×15"],
+        ["Uginanie ramion z hantlami", "2×12"],
+        ["Prostowanie ramion na wyciągu", "2×12"],
+      ]},
+      { name: "Cardio", items: [
+        ["Szybki marsz lub orbitrek", "20 min"],
+      ]},
+    ]
+  },
+  {
+    label: "CZW",
+    type: "rest",
+    title: "Odpoczynek / Koszykówka",
+    sub: "Regeneracja aktywna",
+    note: "Drugi dzień przerwy od siłowni w tygodniu — organizm buduje siłę właśnie w czasie odpoczynku, nie tylko na treningu.",
+    sections: [
+      { name: "Gra / trening", items: [
+        ["Gra swobodna lub trening podstaw techniki", "30–45 min"],
+      ]},
+      { name: "Regeneracja", items: [
+        ["Rozciąganie", "10 min"],
+        ["Rolowanie mięśni", "do samopoczucia"],
+      ]},
+    ]
+  },
+  {
+    label: "PT",
+    type: "gym",
+    title: "Pełne ciało + Kondycja",
+    sub: "SIŁOWNIA — prosto i stabilnie, plus krótka praca nad zwinnością",
+    note: "Trzeci dzień siłowni w tygodniu — całe ciało w jednym treningu plus krótka końcówka kondycyjna. Martwy ciąg zaczynamy od wersji z hantlami (RDL) zamiast sztangi, żeby najpierw wyczuć technikę.",
+    sections: [
+      { name: "Siłownia", items: [
+        ["Martwy ciąg z hantlami (RDL)", "3×8"],
+        ["Przysiad z hantlem (goblet squat)", "3×10"],
+        ["Wyciskanie hantli na ławce płaskiej", "3×10"],
+        ["Wiosłowanie hantlem", "3×10"],
+        ["Farmer Walk (lekkie hantle)", "3×20 m"],
+      ]},
+      { name: "Core", items: [
+        ["Russian Twist (bez obciążenia)", "2×16"],
+        ["Side Plank", "2×20 s / stronę"],
+      ]},
+      { name: "Kondycja / zwinność", items: [
+        ["Skakanka", "5 min"],
+        ["Ćwiczenia z drabinką — podstawowe wzory", "10 min"],
+        ["Spokojny marsz lub rowerek", "15 min"],
+      ]},
+    ]
+  },
+  {
+    label: "SOB",
+    type: "rest",
+    title: "Kosz / Spacer",
+    sub: "Luźna aktywność",
+    note: null,
+    sections: [
+      { name: "Aktywność", items: [
+        ["Koszykówka (luźno) lub spacer", "30–45 min"],
+      ]},
+    ]
+  },
+];
+
+const state = {};
+DAYS.forEach((d,di)=>{
+  state[di] = {};
+  d.sections.forEach((s,si)=>{
+    s.items.forEach((it,ii)=>{ state[di][si+'-'+ii] = false; });
+  });
+});
+
+function accentFor(di){
+  return DAYS[di].type === 'gym'
+    ? { a: 'var(--orange)', ad: 'var(--orange-dim)' }
+    : { a: 'var(--court)', ad: 'var(--court-dim)' };
+}
+
+let currentDay = new Date().getDay(); // 0=Sun..6=Sat -> map to our array (Mon=0)
+currentDay = ((currentDay + 6) % 7); // shift so Monday=0
+if(currentDay > 5) currentDay = 5; // Sunday -> fallback last (Sat slot) just in case
+
+// order[] holds day-indices in the order tabs are displayed — draggable by the user
+let order = DAYS.map((d,i)=>i);
+
+function totalForDay(di){
+  const d = DAYS[di];
+  let total=0;
+  d.sections.forEach((s,si)=>{ total += s.items.length; });
+  return total;
+}
+function checkedForDay(di){
+  return Object.values(state[di]).filter(Boolean).length;
+}
+
+let dragDay = null; // day-index currently being dragged
+
+function renderTabs(){
+  const tabs = document.getElementById('tabs');
+  tabs.innerHTML = '';
+  order.forEach((di)=>{
+    const d = DAYS[di];
+    const acc = accentFor(di);
+    const t = document.createElement('div');
+    t.className = 'tab' + (di===currentDay?' active':'') + (checkedForDay(di)===totalForDay(di)?' done':'');
+    t.style.setProperty('--accent', acc.a);
+    t.style.setProperty('--accent-dim', acc.ad);
+    t.dataset.day = di;
+    t.innerHTML = `<div class="grip">⠿</div><div class="num">${di+1}</div><div class="lbl">${d.label}</div>`;
+
+    t.addEventListener('click', ()=>{
+      if(t.dataset.wasDragged === '1'){ t.dataset.wasDragged = '0'; return; }
+      currentDay = di; renderAll();
+    });
+
+    t.addEventListener('pointerdown', (e)=>{
+      dragDay = di;
+      t.dataset.wasDragged = '0';
+      t.classList.add('dragging');
+      const startX = e.clientX, startY = e.clientY;
+      let moved = false;
+
+      function onMove(ev){
+        if(Math.abs(ev.clientX-startX) > 6 || Math.abs(ev.clientY-startY) > 6) moved = true;
+        if(!moved) return;
+        t.dataset.wasDragged = '1';
+        document.querySelectorAll('.tab').forEach(el=>el.classList.remove('drag-over'));
+        const under = document.elementFromPoint(ev.clientX, ev.clientY);
+        const overTab = under && under.closest('.tab');
+        if(overTab && overTab !== t){
+          overTab.classList.add('drag-over');
+        }
+      }
+      function onUp(ev){
+        document.removeEventListener('pointermove', onMove);
+        document.removeEventListener('pointerup', onUp);
+        t.classList.remove('dragging');
+        document.querySelectorAll('.tab').forEach(el=>el.classList.remove('drag-over'));
+        const under = document.elementFromPoint(ev.clientX, ev.clientY);
+        const overTab = under && under.closest('.tab');
+        if(moved && overTab){
+          const targetDay = parseInt(overTab.dataset.day, 10);
+          const fromIdx = order.indexOf(dragDay);
+          const toIdx = order.indexOf(targetDay);
+          if(fromIdx !== -1 && toIdx !== -1 && fromIdx !== toIdx){
+            order.splice(fromIdx,1);
+            order.splice(toIdx,0,dragDay);
+          }
+          renderTabs();
+        }
+        dragDay = null;
+      }
+      document.addEventListener('pointermove', onMove);
+      document.addEventListener('pointerup', onUp);
+    });
+
+    tabs.appendChild(t);
+  });
+}
+
+function renderDay(di){
+  const d = DAYS[di];
+  const acc = accentFor(di);
+  const wrap = document.createElement('div');
+  wrap.className = 'day-panel active';
+  wrap.style.setProperty('--accent', acc.a);
+  wrap.style.setProperty('--accent-dim', acc.ad);
+
+  let html = `
+    <div class="day-head">
+      <div class="big-num">${di+1}</div>
+      <div>
+        <h2>${d.title}</h2>
+        <div class="day-sub">${d.sub}</div>
+      </div>
+    </div>
+  `;
+  if(d.note){
+    html += `<div class="note-banner">${d.note}</div>`;
+  }
+  d.sections.forEach((s,si)=>{
+    html += `<div class="section"><div class="section-title">${s.name}</div>`;
+    s.items.forEach((it,ii)=>{
+      const [name, sets, isNew] = it;
+      const key = si+'-'+ii;
+      const checked = state[di][key];
+      html += `
+        <label class="exercise${checked?' checked':''}" data-day="${di}" data-key="${key}">
+          <input type="checkbox" ${checked?'checked':''} onchange="toggle(${di},'${key}')">
+          <div class="ex-body">
+            <div class="ex-name">${name}${isNew?'<span class="ex-new">NOWE</span>':''}</div>
+            <div class="ex-sets">${sets}</div>
+          </div>
+        </label>
+      `;
+    });
+    html += `</div>`;
+  });
+  wrap.innerHTML = html;
+  return wrap;
+}
+
+function toggle(di, key){
+  state[di][key] = !state[di][key];
+  renderAll();
+}
+
+function resetAll(){
+  DAYS.forEach((d,di)=>{ Object.keys(state[di]).forEach(k=>state[di][k]=false); });
+  renderAll();
+}
+
+function renderAll(){
+  renderTabs();
+  const main = document.getElementById('main');
+  main.innerHTML = '';
+  main.appendChild(renderDay(currentDay));
+
+  const done = checkedForDay(currentDay);
+  const total = totalForDay(currentDay);
+  document.getElementById('today-count').textContent = done + '/' + total;
+  document.getElementById('progress-fill').style.width = (total? (done/total*100):0) + '%';
+}
+
+renderAll();
+</script>
+
+</body>
+</html>
